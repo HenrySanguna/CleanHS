@@ -35,7 +35,9 @@ public sealed partial class FindingItemViewModel : ObservableObject
     };
     public string PathsTooltip => Finding.Paths.Count == 0 ? Title : string.Join(Environment.NewLine, Finding.Paths);
     public bool HasPaths => Finding.Paths.Count > 0;
-    public string SizeText => Loc.Bytes(Finding.SizeBytes) + (Finding.SizeIncomplete ? " *" : "");
+    public string SizeText => Finding.SizeIncomplete && Finding.SizeBytes is null or 0
+        ? L["size_unknown"]
+        : Loc.Bytes(Finding.SizeBytes) + (Finding.SizeIncomplete ? " *" : "");
     public bool IsSafe => Finding.Risk == Risk.Safe;
     public bool IsReview => !IsSafe;
     public string RiskText => L[IsSafe ? "risk_safe" : "risk_review"];

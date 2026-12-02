@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using CleanHS.Core;
 
 namespace CleanHS.Core.Tests;
@@ -101,6 +103,44 @@ public class DeleteAndPlanTests
         var apps = Fixtures.Apps();
         var protection = ProtectedPaths.Build(user, apps, env);
         return (new Scanner(catalog, apps, protection, user, env, null), netbeans, windows);
+    }
+
+    [Fact]
+    public async Task Unreadable_safe_finding_is_downgraded_to_review()
+    {
+        using var t = new TempDir();
+        var (scanner, netbeans, _) = BuildSandbox(t);
+        var locked = new DirectoryInfo(t.Dir("Users", "test", "AppData", "Local", "NetBeans", "locked"));
+        var deny = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
+        var acl = locked.GetAccessControl();
+        acl.AddAccessRule(deny);
+        locked.SetAccessControl(acl);
+        try
+        {
+            var result = await scanner.ScanAsync();
+
+            var finding = Assert.Single(result.Findings, f => f.RuleId == "netbeans");
+            Assert.True(finding.SizeIncomplete);
+            Assert.Equal(Risk.Review, finding.Risk);
+        }
+        finally
+        {
+            acl.RemoveAccessRule(deny);
+            locked.SetAccessControl(acl);
+        }
+    }
+
+    [Fact]
+    public async Task Readable_safe_finding_keeps_its_risk()
+    {
+        using var t = new TempDir();
+        var (scanner, _, _) = BuildSandbox(t);
+
+        var result = await scanner.ScanAsync();
+
+        var finding = Assert.Single(result.Findings, f => f.RuleId == "netbeans");
+        Assert.False(finding.SizeIncomplete);
+        Assert.Equal(Risk.Safe, finding.Risk);
     }
 
     [Fact]

@@ -78,6 +78,7 @@ public sealed class Loc : ObservableObject
         ["risk_review"] = ("Revisar", "Review"),
         ["admin"] = ("Administrador", "Administrator"),
         ["partial"] = ("parcial", "partial"),
+        ["size_unknown"] = ("Tamaño desconocido", "Unknown size"),
         ["empty_title"] = ("Todo limpio", "All clean"),
         ["empty_text"] = ("No hay nada que limpiar en este modo.", "Nothing to clean in this mode."),
         ["running"] = ("Limpiando", "Cleaning"),

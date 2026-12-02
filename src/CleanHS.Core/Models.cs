@@ -93,7 +93,7 @@ public sealed class Finding
     public required LocalizedText Explain { get; init; }
     public RuleCategory Category { get; init; }
     public RuleMode Mode { get; init; }
-    public Risk Risk { get; init; }
+    public Risk Risk { get; set; }
     public bool RequiresAdmin { get; init; }
     public IReadOnlyList<string> Paths { get; init; } = [];
 

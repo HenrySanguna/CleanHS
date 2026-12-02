@@ -131,6 +131,8 @@ public sealed class Scanner
             }
             f.SizeBytes = total;
             f.SizeIncomplete = incomplete;
+            // Si no se pudo leer todo, no sabemos qué contiene: nunca se marca sola.
+            if (incomplete) f.Risk = Risk.Review;
             f.NewestWriteUtc = newest;
             if (git) lock (skipped) skipped.Add($"{f.Id}: contiene un repositorio .git");
             var n = Interlocked.Increment(ref done);
