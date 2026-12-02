@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <Version>1.0.0</Version>
+    <Authors>Henry Sanguna</Authors>
+    <Company>Henry Sanguna</Company>
+    <Product>CleanHS</Product>
+    <Copyright>© 2026 Henry Sanguna. MIT License.</Copyright>
+    <RepositoryUrl>https://github.com/HenrySanguna/CleanHS</RepositoryUrl>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SatelliteResourceLanguages>en;es</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+</Project>

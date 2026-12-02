@@ -1,0 +1,304 @@
+<ui:FluentWindow
+    x:Class="CleanHS.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:loc="clr-namespace:CleanHS.App.Localization"
+    xmlns:conv="clr-namespace:CleanHS.App.Converters"
+    Title="CleanHS"
+    Width="1080"
+    Height="760"
+    MinWidth="820"
+    MinHeight="560"
+    WindowStartupLocation="CenterScreen"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    Icon="pack://application:,,,/Assets/cleanhs.ico">
+
+    <ui:FluentWindow.Resources>
+        <conv:EqualsToVisibilityConverter x:Key="Is" />
+        <conv:BoolToVisibilityConverter x:Key="BoolVis" />
+        <conv:BoolToVisibilityConverter x:Key="NotBoolVis" Invert="True" />
+        <conv:CountToVisibilityConverter x:Key="AnyVis" />
+
+        <Style x:Key="Secondary" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="Mono" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+            <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="7,1,7,2" />
+            <Setter Property="Margin" Value="8,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="CleanHS">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="pack://application:,,,/Assets/cleanhs.png" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <!--  Cabecera: idioma, modo y actualizaciones  -->
+        <Grid Grid.Row="1" Margin="28,4,28,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock VerticalAlignment="Center" FontSize="13" Style="{StaticResource Secondary}" Text="{Binding [app_subtitle], Source={x:Static loc:Loc.Instance}}" />
+                <TextBlock Margin="16,0,8,0" VerticalAlignment="Center" FontSize="13" Text="{Binding UpdateText}" />
+                <ui:Button
+                    Appearance="Primary"
+                    Command="{Binding InstallUpdateCommand}"
+                    Content="{Binding [update_install], Source={x:Static loc:Loc.Instance}}"
+                    Visibility="{Binding UpdateReady, Converter={StaticResource BoolVis}}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:Button
+                    Margin="0,0,12,0"
+                    Appearance="Transparent"
+                    Command="{Binding CheckUpdatesCommand}"
+                    Content="{Binding [update_check], Source={x:Static loc:Loc.Instance}}"
+                    Icon="{ui:SymbolIcon ArrowSync24}"
+                    Visibility="{Binding CanUpdate, Converter={StaticResource BoolVis}}" />
+                <ui:ToggleSwitch
+                    Margin="0,0,16,0"
+                    Content="{Binding [mode_advanced], Source={x:Static loc:Loc.Instance}}"
+                    IsChecked="{Binding IsAdvanced}" />
+                <ComboBox Width="130" SelectedIndex="{Binding LanguageIndex}">
+                    <ComboBoxItem Content="Español" />
+                    <ComboBoxItem Content="English" />
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+
+        <Grid Grid.Row="2">
+
+            <!--  ───── Inicio ─────  -->
+            <Grid Visibility="{Binding State, Converter={StaticResource Is}, ConverterParameter=Home}">
+                <ui:Card
+                    MaxWidth="600"
+                    Margin="28"
+                    Padding="40,36"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                    <StackPanel>
+                        <Image Width="64" Height="64" HorizontalAlignment="Left" Source="pack://application:,,,/Assets/cleanhs.png" />
+                        <TextBlock
+                            Margin="0,20,0,8"
+                            FontSize="28"
+                            FontWeight="SemiBold"
+                            Text="{Binding [home_title], Source={x:Static loc:Loc.Instance}}"
+                            TextWrapping="Wrap" />
+                        <TextBlock FontSize="14" Style="{StaticResource Secondary}" Text="{Binding [home_text], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock Margin="0,24,0,8" FontSize="13" Text="{Binding DiskText}" />
+                        <ProgressBar Height="6" Maximum="100" Value="{Binding DiskUsedPercent, Mode=OneWay}" />
+                        <TextBlock Margin="0,16,0,0" FontSize="13" Style="{StaticResource Secondary}" Text="{Binding ModeHint}" />
+                        <StackPanel Margin="0,28,0,0" Orientation="Horizontal">
+                            <ui:Button
+                                Padding="22,10"
+                                Appearance="Primary"
+                                Command="{Binding ScanCommand}"
+                                Content="{Binding [scan], Source={x:Static loc:Loc.Instance}}"
+                                FontSize="15"
+                                Icon="{ui:SymbolIcon Search24}" />
+                        </StackPanel>
+                        <TextBlock Margin="0,20,0,0" FontSize="12" Style="{StaticResource Secondary}" Text="{Binding [privacy], Source={x:Static loc:Loc.Instance}}" />
+                        <TextBlock Margin="0,4,0,0" FontSize="12" Style="{StaticResource Secondary}" Text="{Binding VersionText}" />
+                    </StackPanel>
+                </ui:Card>
+            </Grid>
+
+            <!--  ───── Escaneando y limpiando ─────  -->
+            <StackPanel
+                Width="540"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="{Binding State, Converter={StaticResource Is}, ConverterParameter=Scanning}">
+                <ui:ProgressRing Width="56" Height="56" IsIndeterminate="True" />
+                <TextBlock Margin="0,22,0,4" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="{Binding ProgressTitle}" />
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource Secondary}" Text="{Binding ProgressStage}" />
+                <ProgressBar Height="4" Margin="0,18,0,8" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}" />
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource Mono}" Text="{Binding ProgressDetail}" />
+                <ui:Button Margin="0,22,0,0" HorizontalAlignment="Center" Command="{Binding CancelCommand}" Content="{Binding [cancel], Source={x:Static loc:Loc.Instance}}" />
+            </StackPanel>
+
+            <StackPanel
+                Width="540"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Visibility="{Binding State, Converter={StaticResource Is}, ConverterParameter=Running}">
+                <ui:ProgressRing Width="56" Height="56" IsIndeterminate="True" />
+                <TextBlock Margin="0,22,0,4" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="{Binding ProgressTitle}" />
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource Secondary}" Text="{Binding ProgressStage}" TextAlignment="Center" />
+                <ProgressBar Height="4" Margin="0,18,0,8" Maximum="100" Value="{Binding ProgressValue, Mode=OneWay}" />
+                <TextBlock HorizontalAlignment="Center" Style="{StaticResource Mono}" Text="{Binding ProgressDetail}" />
+            </StackPanel>
+
+            <!--  ───── Resultados ─────  -->
+            <Grid Margin="28,12,28,18" Visibility="{Binding State, Converter={StaticResource Is}, ConverterParameter=Results}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock FontSize="26" FontWeight="SemiBold" Text="{Binding FoundText}" />
+                        <TextBlock Margin="0,2,0,0" Style="{StaticResource Secondary}" Text="{Binding CountText}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Orientation="Horizontal">
+                        <ui:Button Margin="0,0,8,0" Appearance="Secondary" Command="{Binding SelectSafeCommand}" Content="{Binding [select_safe], Source={x:Static loc:Loc.Instance}}" />
+                        <ui:Button Appearance="Secondary" Command="{Binding SelectNoneCommand}" Content="{Binding [select_none], Source={x:Static loc:Loc.Instance}}" />
+                    </StackPanel>
+                </Grid>
+
+                <ScrollViewer Grid.Row="1" Margin="0,16,0,12" Padding="0,0,8,0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <StackPanel Margin="0,60,0,0" HorizontalAlignment="Center" Visibility="{Binding HasItems, Converter={StaticResource NotBoolVis}}">
+                            <ui:SymbolIcon HorizontalAlignment="Center" FontSize="48" Symbol="CheckmarkCircle24" />
+                            <TextBlock Margin="0,12,0,4" HorizontalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="{Binding [empty_title], Source={x:Static loc:Loc.Instance}}" />
+                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource Secondary}" Text="{Binding [empty_text], Source={x:Static loc:Loc.Instance}}" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{Binding Groups}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,20">
+                                        <Grid Margin="2,0,2,8">
+                                            <TextBlock FontSize="16" FontWeight="SemiBold" Text="{Binding Title}" />
+                                            <TextBlock HorizontalAlignment="Right" Style="{StaticResource Secondary}" Text="{Binding TotalText}" />
+                                        </Grid>
+                                        <ItemsControl ItemsSource="{Binding Items}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <ui:Card Margin="0,0,0,6" Padding="14,10,16,10">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="Auto" />
+                                                                <ColumnDefinition Width="*" />
+                                                                <ColumnDefinition Width="Auto" />
+                                                            </Grid.ColumnDefinitions>
+                                                            <CheckBox
+                                                                MinWidth="0"
+                                                                Margin="0,0,6,0"
+                                                                VerticalAlignment="Top"
+                                                                IsChecked="{Binding IsSelected}" />
+                                                            <StackPanel Grid.Column="1" Margin="0,4,0,0">
+                                                                <WrapPanel>
+                                                                    <TextBlock FontSize="14" FontWeight="SemiBold" Text="{Binding Title}" />
+                                                                    <Border Background="{DynamicResource SystemFillColorSuccessBackgroundBrush}" Style="{StaticResource Badge}" Visibility="{Binding IsSafe, Converter={StaticResource BoolVis}}">
+                                                                        <TextBlock FontSize="11" Foreground="{DynamicResource SystemFillColorSuccessBrush}" Text="{Binding RiskText}" />
+                                                                    </Border>
+                                                                    <Border Background="{DynamicResource SystemFillColorCautionBackgroundBrush}" Style="{StaticResource Badge}" Visibility="{Binding IsReview, Converter={StaticResource BoolVis}}">
+                                                                        <TextBlock FontSize="11" Foreground="{DynamicResource SystemFillColorCautionBrush}" Text="{Binding RiskText}" />
+                                                                    </Border>
+                                                                    <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" Style="{StaticResource Badge}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolVis}}">
+                                                                        <TextBlock FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding AdminText}" />
+                                                                    </Border>
+                                                                </WrapPanel>
+                                                                <TextBlock Margin="0,3,0,0" FontSize="13" Style="{StaticResource Secondary}" Text="{Binding Explain}" />
+                                                                <TextBlock Margin="0,5,0,0" Style="{StaticResource Mono}" Text="{Binding PathsText}" ToolTip="{Binding PathsTooltip}" Visibility="{Binding HasPaths, Converter={StaticResource BoolVis}}" />
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="2" Margin="16,4,0,0" VerticalAlignment="Top" FontSize="14" FontWeight="SemiBold" Text="{Binding SizeText}" />
+                                                        </Grid>
+                                                    </ui:Card>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock VerticalAlignment="Center" FontSize="14" Text="{Binding SelectedText}" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <ui:Button Margin="0,0,8,0" Appearance="Secondary" Command="{Binding BackCommand}" Content="{Binding [back], Source={x:Static loc:Loc.Instance}}" />
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Appearance="Secondary"
+                            Command="{Binding SimulateCommand}"
+                            Content="{Binding [simulate], Source={x:Static loc:Loc.Instance}}"
+                            Icon="{ui:SymbolIcon Beaker24}"
+                            IsEnabled="{Binding HasSelection}" />
+                        <ui:Button
+                            Appearance="Primary"
+                            Command="{Binding CleanCommand}"
+                            Content="{Binding [clean], Source={x:Static loc:Loc.Instance}}"
+                            Icon="{ui:SymbolIcon Delete24}"
+                            IsEnabled="{Binding HasSelection}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!--  ───── Resultado ─────  -->
+            <Grid Margin="28,12,28,18" Visibility="{Binding State, Converter={StaticResource Is}, ConverterParameter=Done}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <ui:SymbolIcon HorizontalAlignment="Left" FontSize="44" Foreground="{DynamicResource SystemFillColorSuccessBrush}" Symbol="CheckmarkCircle24" />
+                    <TextBlock Margin="0,10,0,4" FontSize="28" FontWeight="SemiBold" Text="{Binding DoneTitle}" />
+                    <TextBlock Style="{StaticResource Secondary}" Text="{Binding DoneSummary}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Margin="0,20,0,12" Visibility="{Binding Issues.Count, Converter={StaticResource AnyVis}}">
+                    <TextBlock Margin="0,0,0,8" FontSize="16" FontWeight="SemiBold" Text="{Binding [issues], Source={x:Static loc:Loc.Instance}}" />
+                    <ScrollViewer MaxHeight="380" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding Issues}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <ui:Card Margin="0,0,0,6" Padding="14,10">
+                                        <StackPanel>
+                                            <WrapPanel>
+                                                <TextBlock FontWeight="SemiBold" Text="{Binding Title}" />
+                                                <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" Style="{StaticResource Badge}">
+                                                    <TextBlock FontSize="11" Text="{Binding Status}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <TextBlock Margin="0,3,0,0" FontSize="12.5" Style="{StaticResource Secondary}" Text="{Binding Message}" />
+                                        </StackPanel>
+                                    </ui:Card>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal">
+                    <ui:Button Margin="0,0,8,0" Appearance="Secondary" Command="{Binding OpenLogCommand}" Content="{Binding [open_log], Source={x:Static loc:Loc.Instance}}" Icon="{ui:SymbolIcon DocumentText24}" />
+                    <ui:Button Appearance="Primary" Command="{Binding NewScanCommand}" Content="{Binding [new_scan], Source={x:Static loc:Loc.Instance}}" Icon="{ui:SymbolIcon ArrowClockwise24}" />
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

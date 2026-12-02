@@ -1,0 +1,542 @@
+{
+  // Catálogo de reglas de CleanHS. Cada regla describe rutas conocidas y cuándo se pueden borrar.
+  // Las rutas protegidas del código siempre ganan: una regla nunca puede tocar Windows, Documentos, PATH, etc.
+  "version": 1,
+  "rules": [
+    // ───────────── Residuos de programas desinstalados ─────────────
+    {
+      "id": "netbeans",
+      "name": { "es": "Restos de NetBeans", "en": "NetBeans leftovers" },
+      "paths": ["%LOCALAPPDATA%\\NetBeans", "%APPDATA%\\NetBeans", "%USERPROFILE%\\.netbeans", "%USERPROFILE%\\.nbi"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["NetBeans"] },
+      "explain": { "es": "NetBeans no está instalado. Son cachés de índices y configuración que nadie usa.", "en": "NetBeans is not installed. These are index caches and settings nobody uses." }
+    },
+    {
+      "id": "razer",
+      "name": { "es": "Restos de Razer", "en": "Razer leftovers" },
+      "paths": ["%PROGRAMDATA%\\Razer", "%LOCALAPPDATA%\\Razer"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Razer Cortex", "Razer Synapse", "Razer Central", "Razer Chroma"] },
+      "explain": { "es": "Ningún programa de Razer está instalado (o su instalación está rota). Son datos y cachés que quedaron.", "en": "No Razer program is installed (or its installation is broken). These are leftover data and caches." }
+    },
+    {
+      "id": "steam-leftovers",
+      "name": { "es": "Restos de Steam", "en": "Steam leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Steam"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Steam"] },
+      "explain": { "es": "Steam no está instalado. Es su caché web.", "en": "Steam is not installed. This is its web cache." }
+    },
+    {
+      "id": "studio3t",
+      "name": { "es": "Restos de Studio 3T", "en": "Studio 3T leftovers" },
+      "paths": ["%USERPROFILE%\\.3T"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Studio 3T"] },
+      "explain": { "es": "Studio 3T (cliente de MongoDB) no está instalado.", "en": "Studio 3T (MongoDB client) is not installed." }
+    },
+    {
+      "id": "responsively",
+      "name": { "es": "Restos de Responsively", "en": "Responsively leftovers" },
+      "paths": ["%LOCALAPPDATA%\\responsivelyapp-updater", "%APPDATA%\\ResponsivelyApp"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Responsively"] },
+      "explain": { "es": "Responsively no está instalado; quedan su actualizador y su perfil.", "en": "Responsively is not installed; its updater and profile remain." }
+    },
+    {
+      "id": "bluestacks",
+      "name": { "es": "Restos de BlueStacks", "en": "BlueStacks leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Bluestacks", "%LOCALAPPDATA%\\BlueStacks X", "%LOCALAPPDATA%\\BSXCache", "%LOCALAPPDATA%\\bluestacks-services-updater", "%LOCALAPPDATA%\\HD-Player", "%APPDATA%\\HD-Player", "%PROGRAMDATA%\\BlueStacks_nxt"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["BlueStacks"] },
+      "explain": { "es": "El emulador BlueStacks no está instalado.", "en": "The BlueStacks emulator is not installed." }
+    },
+    {
+      "id": "nox",
+      "name": { "es": "Restos de Nox", "en": "Nox leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Nox", "%LOCALAPPDATA%\\NoxSrv", "%USERPROFILE%\\Nox_share", "%PROGRAMFILES(X86)%\\Nox"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Nox", "NoxPlayer"] },
+      "explain": { "es": "El emulador Nox no está instalado.", "en": "The Nox emulator is not installed." }
+    },
+    {
+      "id": "owasp-zap",
+      "name": { "es": "Restos de OWASP ZAP", "en": "OWASP ZAP leftovers" },
+      "paths": ["%USERPROFILE%\\OWASP ZAP", "%USERPROFILE%\\ZAP"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["ZAP", "OWASP ZAP"] },
+      "explain": { "es": "ZAP no está instalado; son sesiones antiguas.", "en": "ZAP is not installed; these are old sessions." }
+    },
+    {
+      "id": "avast",
+      "name": { "es": "Restos de Avast", "en": "Avast leftovers" },
+      "paths": ["%PROGRAMDATA%\\Avast Software", "%LOCALAPPDATA%\\Avast Software", "%SYSTEMDRIVE%\\$AV_ASW"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Avast"] },
+      "explain": { "es": "Avast no está instalado. Son restos de un antivirus anterior.", "en": "Avast is not installed. These are leftovers of a former antivirus." }
+    },
+    {
+      "id": "norton",
+      "name": { "es": "Restos de Norton", "en": "Norton leftovers" },
+      "paths": ["%PROGRAMDATA%\\Norton", "%PROGRAMDATA%\\NortonInstaller"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Norton"] },
+      "explain": { "es": "Norton no está instalado. Son restos de un antivirus anterior.", "en": "Norton is not installed. These are leftovers of a former antivirus." }
+    },
+    {
+      "id": "bitdefender",
+      "name": { "es": "Restos de Bitdefender", "en": "Bitdefender leftovers" },
+      "paths": ["%PROGRAMDATA%\\Bitdefender Agent", "%PROGRAMDATA%\\BDLogging"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Bitdefender"] },
+      "explain": { "es": "Bitdefender no está instalado.", "en": "Bitdefender is not installed." }
+    },
+    {
+      "id": "kaspersky",
+      "name": { "es": "Restos de Kaspersky", "en": "Kaspersky leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Kaspersky Lab", "%PROGRAMDATA%\\Kaspersky Lab"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Kaspersky"] },
+      "explain": { "es": "Kaspersky no está instalado.", "en": "Kaspersky is not installed." }
+    },
+    {
+      "id": "adaware",
+      "name": { "es": "Restos de Adaware", "en": "Adaware leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Adaware"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Adaware", "Ad-Aware"] },
+      "explain": { "es": "Adaware no está instalado.", "en": "Adaware is not installed." }
+    },
+    {
+      "id": "iobit",
+      "name": { "es": "Restos de IObit", "en": "IObit leftovers" },
+      "paths": ["%PROGRAMDATA%\\IObit", "%APPDATA%\\IObit", "%LOCALLOW%\\IObit", "%PROGRAMFILES(X86)%\\IObit"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["IObit", "Advanced SystemCare", "Driver Booster", "Smart Defrag", "IObit Uninstaller"] },
+      "explain": { "es": "Ningún programa de IObit está instalado.", "en": "No IObit program is installed." }
+    },
+    {
+      "id": "itop",
+      "name": { "es": "Restos de iTop", "en": "iTop leftovers" },
+      "paths": ["%PROGRAMDATA%\\iTop", "%APPDATA%\\iTop Screen Recorder", "%LOCALLOW%\\iTop Screen Recorder"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["iTop"] },
+      "explain": { "es": "Ningún programa de iTop está instalado.", "en": "No iTop program is installed." }
+    },
+    {
+      "id": "wondershare",
+      "name": { "es": "Restos de Wondershare", "en": "Wondershare leftovers" },
+      "paths": ["%PROGRAMDATA%\\Wondershare", "%APPDATA%\\Wondershare"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Wondershare"] },
+      "explain": { "es": "Ningún programa de Wondershare está instalado.", "en": "No Wondershare program is installed." }
+    },
+    {
+      "id": "weasis",
+      "name": { "es": "Restos de Weasis", "en": "Weasis leftovers" },
+      "paths": ["%USERPROFILE%\\.weasis"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Weasis"] },
+      "explain": { "es": "El visor Weasis no está instalado.", "en": "The Weasis viewer is not installed." }
+    },
+    {
+      "id": "marvel-rivals",
+      "name": { "es": "Restos de Marvel Rivals", "en": "Marvel Rivals leftovers" },
+      "paths": ["%LOCALAPPDATA%\\MarvelRivals_Launcher", "%APPDATA%\\MarvelRivals_Launcher", "%LOCALAPPDATA%\\Marvel"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Marvel Rivals"] },
+      "explain": { "es": "Marvel Rivals no está instalado.", "en": "Marvel Rivals is not installed." }
+    },
+    {
+      "id": "multiversus",
+      "name": { "es": "Restos de MultiVersus", "en": "MultiVersus leftovers" },
+      "paths": ["%LOCALAPPDATA%\\MultiVersus"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["MultiVersus"] },
+      "explain": { "es": "MultiVersus no está instalado.", "en": "MultiVersus is not installed." }
+    },
+    {
+      "id": "back4blood",
+      "name": { "es": "Restos de Back 4 Blood", "en": "Back 4 Blood leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Back4BloodBeta", "%LOCALAPPDATA%\\Back4Blood"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Back 4 Blood"] },
+      "explain": { "es": "Back 4 Blood no está instalado.", "en": "Back 4 Blood is not installed." }
+    },
+    {
+      "id": "epic-launcher",
+      "name": { "es": "Restos de Epic Games Launcher", "en": "Epic Games Launcher leftovers" },
+      "paths": ["%LOCALAPPDATA%\\EpicGamesLauncher", "%LOCALAPPDATA%\\Epic Games", "%PROGRAMDATA%\\Epic"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Epic Games Launcher", "Epic Online Services"] },
+      "explain": { "es": "El lanzador de Epic Games no está instalado.", "en": "The Epic Games launcher is not installed." }
+    },
+    {
+      "id": "ea-origin",
+      "name": { "es": "Restos de EA / Origin", "en": "EA / Origin leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Origin", "%PROGRAMDATA%\\Origin", "%LOCALAPPDATA%\\EAConnect_microsoft", "%LOCALAPPDATA%\\EALaunchHelper", "%PROGRAMDATA%\\Electronic Arts", "%LOCALAPPDATA%\\Electronic Arts"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["EA app", "Origin", "EA Desktop", "Electronic Arts"] },
+      "explain": { "es": "Ni la app de EA ni Origin están instalados.", "en": "Neither the EA app nor Origin is installed." }
+    },
+    {
+      "id": "universal-adb-driver",
+      "name": { "es": "Restos del driver ADB universal", "en": "Universal ADB driver leftovers" },
+      "paths": ["%PROGRAMFILES(X86)%\\ClockworkMod"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Universal Adb Driver"] },
+      "explain": { "es": "El driver ADB de ClockworkMod no está instalado.", "en": "The ClockworkMod ADB driver is not installed." }
+    },
+    {
+      "id": "flash-player",
+      "name": { "es": "Restos de Flash Player", "en": "Flash Player leftovers" },
+      "paths": ["%APPDATA%\\Macromedia"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Flash Player"] },
+      "explain": { "es": "Flash Player dejó de existir en 2020. Son sus ajustes.", "en": "Flash Player was discontinued in 2020. These are its settings." }
+    },
+    {
+      "id": "docker-leftovers",
+      "name": { "es": "Restos de Docker Desktop", "en": "Docker Desktop leftovers" },
+      "paths": ["%LOCALAPPDATA%\\Docker", "%APPDATA%\\Docker", "%APPDATA%\\Docker Desktop", "%PROGRAMDATA%\\Docker", "%PROGRAMDATA%\\DockerDesktop"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "condition": { "appNotInstalled": ["Docker Desktop"] },
+      "explain": { "es": "Docker Desktop no está instalado; quedan sus datos y discos virtuales.", "en": "Docker Desktop is not installed; its data and virtual disks remain." }
+    },
+    {
+      "id": "acer-temppatch",
+      "name": { "es": "Parche de fábrica de Acer", "en": "Acer factory patch" },
+      "paths": ["%SYSTEMDRIVE%\\TempPatchCD"],
+      "category": "residue", "mode": "basic", "risk": "safe",
+      "explain": { "es": "Carpeta temporal de un parche de fábrica que ya se aplicó.", "en": "Temporary folder of a factory patch already applied." }
+    },
+    {
+      "id": "windows-build-tools",
+      "name": { "es": "Restos de windows-build-tools", "en": "windows-build-tools leftovers" },
+      "paths": ["%USERPROFILE%\\.windows-build-tools"],
+      "category": "residue", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Instaladores de un paquete npm obsoleto (Python 2.7 y Build Tools).", "en": "Installers from an obsolete npm package (Python 2.7 and Build Tools)." }
+    },
+    {
+      "id": "jrebel",
+      "name": { "es": "Datos de JRebel", "en": "JRebel data" },
+      "paths": ["%USERPROFILE%\\.jrebel"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "explain": { "es": "JRebel es un plugin de IDE y no aparece como programa instalado. Bórralo solo si ya no lo usas.", "en": "JRebel is an IDE plugin and doesn't show up as an installed program. Delete it only if you no longer use it." }
+    },
+    {
+      "id": "sonarlint",
+      "name": { "es": "Datos de SonarLint", "en": "SonarLint data" },
+      "paths": ["%USERPROFILE%\\.sonarlint", "%USERPROFILE%\\.sonar"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "explain": { "es": "Análisis de un plugin de IDE. Se regenera si lo vuelves a usar.", "en": "Analysis data from an IDE plugin. Regenerated if you use it again." }
+    },
+    {
+      "id": "codeium",
+      "name": { "es": "Datos de Codeium", "en": "Codeium data" },
+      "paths": ["%USERPROFILE%\\.codeium"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "explain": { "es": "Extensión de IDE. Bórralo solo si ya no usas Codeium o Windsurf.", "en": "IDE extension. Delete only if you no longer use Codeium or Windsurf." }
+    },
+    {
+      "id": "anydesk",
+      "name": { "es": "Datos de AnyDesk", "en": "AnyDesk data" },
+      "paths": ["%PROGRAMDATA%\\AnyDesk", "%APPDATA%\\AnyDesk"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["AnyDesk"] },
+      "explain": { "es": "AnyDesk no está instalado, pero si lo usas en versión portable perderías tu ID y equipos de confianza.", "en": "AnyDesk is not installed, but if you use the portable version you would lose your ID and trusted devices." }
+    },
+    {
+      "id": "eclipse",
+      "name": { "es": "Datos de Eclipse", "en": "Eclipse data" },
+      "paths": ["%USERPROFILE%\\.eclipse", "%USERPROFILE%\\.p2", "%USERPROFILE%\\.swt"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["Eclipse"] },
+      "explain": { "es": "Eclipse suele usarse descomprimido, sin instalar. Bórralo solo si ya no lo usas.", "en": "Eclipse is often used unzipped, without installing. Delete only if you no longer use it." }
+    },
+    {
+      "id": "netease-sdk",
+      "name": { "es": "Datos de juegos de NetEase", "en": "NetEase game data" },
+      "paths": ["%LOCALAPPDATA%\\Netease", "%APPDATA%\\Netease", "%LOCALAPPDATA%\\UniSDK", "%LOCALAPPDATA%\\UniSDK_FirstOpen"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["Marvel Rivals", "NetEase", "Naraka", "Identity V", "Once Human"] },
+      "explain": { "es": "SDK compartido por varios juegos de NetEase. Revísalo si tienes otro juego suyo.", "en": "SDK shared by several NetEase games. Check it if you have another of their games." }
+    },
+    {
+      "id": "cursor",
+      "name": { "es": "Restos de Cursor", "en": "Cursor leftovers" },
+      "paths": ["%APPDATA%\\Cursor", "%USERPROFILE%\\.cursor"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["Cursor"] },
+      "explain": { "es": "Perfil y extensiones del editor Cursor, que no figura como instalado.", "en": "Profile and extensions of the Cursor editor, which is not listed as installed." }
+    },
+    {
+      "id": "antigravity",
+      "name": { "es": "Restos de Antigravity", "en": "Antigravity leftovers" },
+      "paths": ["%APPDATA%\\Antigravity", "%USERPROFILE%\\.antigravity"],
+      "category": "residue", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["Antigravity"] },
+      "explain": { "es": "Perfil y extensiones del editor Antigravity, que no figura como instalado.", "en": "Profile and extensions of the Antigravity editor, which is not listed as installed." }
+    },
+
+    // ───────────── Cachés que se regeneran solas ─────────────
+    {
+      "id": "nvidia-shader-cache",
+      "name": { "es": "Caché de shaders de NVIDIA", "en": "NVIDIA shader cache" },
+      "paths": ["%LOCALAPPDATA%\\NVIDIA\\DXCache", "%LOCALAPPDATA%\\NVIDIA\\GLCache"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "explain": { "es": "Shaders compilados de juegos. Se reconstruyen solos al jugar; la primera partida puede tardar algo más en cargar.", "en": "Compiled game shaders. Rebuilt automatically while playing; the first session may load a bit slower." }
+    },
+    {
+      "id": "amd-shader-cache",
+      "name": { "es": "Caché de shaders de AMD", "en": "AMD shader cache" },
+      "paths": ["%LOCALAPPDATA%\\AMD\\DxCache", "%LOCALAPPDATA%\\AMD\\GLCache", "%LOCALAPPDATA%\\AMD\\VkCache"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "explain": { "es": "Shaders compilados de juegos. Se reconstruyen solos.", "en": "Compiled game shaders. Rebuilt automatically." }
+    },
+    {
+      "id": "directx-shader-cache",
+      "name": { "es": "Caché de shaders de DirectX", "en": "DirectX shader cache" },
+      "paths": ["%LOCALAPPDATA%\\D3DSCache"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "explain": { "es": "Caché de shaders de Windows. Se reconstruye sola.", "en": "Windows shader cache. Rebuilt automatically." }
+    },
+    {
+      "id": "nvidia-driver-downloads",
+      "name": { "es": "Instaladores de drivers NVIDIA descargados", "en": "Downloaded NVIDIA driver installers" },
+      "paths": ["%PROGRAMDATA%\\NVIDIA Corporation\\Downloader"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "explain": { "es": "Copias de instaladores de drivers que ya se aplicaron.", "en": "Copies of driver installers already applied." }
+    },
+    {
+      "id": "nvidia-app-updates",
+      "name": { "es": "Actualizaciones guardadas de NVIDIA App", "en": "Stored NVIDIA App updates" },
+      "paths": ["%PROGRAMDATA%\\NVIDIA Corporation\\NVIDIA app\\UpdateFramework"],
+      "category": "cache", "mode": "advanced", "risk": "review",
+      "explain": { "es": "Paquetes de actualización de la app de NVIDIA. Suele ocupar varios GB; la app los vuelve a descargar si los necesita.", "en": "Update packages for the NVIDIA app. Often several GB; the app downloads them again if needed." }
+    },
+    {
+      "id": "user-temp",
+      "name": { "es": "Archivos temporales del usuario", "en": "User temporary files" },
+      "paths": ["%TEMP%"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder", "minAgeHours": 24 },
+      "explain": { "es": "Temporales con más de un día. Lo que esté en uso se salta.", "en": "Temporary files older than one day. Anything in use is skipped." }
+    },
+    {
+      "id": "windows-temp",
+      "name": { "es": "Archivos temporales de Windows", "en": "Windows temporary files" },
+      "paths": ["%WINDIR%\\Temp"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder", "minAgeHours": 24 },
+      "explain": { "es": "Temporales del sistema con más de un día.", "en": "System temporary files older than one day." }
+    },
+    {
+      "id": "windows-update-download",
+      "name": { "es": "Descargas de Windows Update", "en": "Windows Update downloads" },
+      "paths": ["%WINDIR%\\SoftwareDistribution\\Download"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder", "stopServices": ["wuauserv", "bits"] },
+      "explain": { "es": "Actualizaciones ya instaladas. Se detiene Windows Update un momento y se vuelve a arrancar.", "en": "Updates already installed. Windows Update is stopped briefly and restarted." }
+    },
+    {
+      "id": "edge-crashpad",
+      "name": { "es": "Informes de fallos de Edge", "en": "Edge crash reports" },
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Crashpad"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "blockingProcesses": ["msedge"],
+      "explain": { "es": "Volcados de fallos acumulados. No afectan a favoritos ni contraseñas.", "en": "Accumulated crash dumps. Bookmarks and passwords are not affected." }
+    },
+    {
+      "id": "chrome-crashpad",
+      "name": { "es": "Informes de fallos de Chrome", "en": "Chrome crash reports" },
+      "paths": ["%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Crashpad"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "blockingProcesses": ["chrome"],
+      "explain": { "es": "Volcados de fallos acumulados. No afectan a favoritos ni contraseñas.", "en": "Accumulated crash dumps. Bookmarks and passwords are not affected." }
+    },
+    {
+      "id": "crash-dumps",
+      "name": { "es": "Volcados de fallos de programas", "en": "Program crash dumps" },
+      "paths": ["%LOCALAPPDATA%\\CrashDumps"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "action": { "type": "emptyFolder" },
+      "explain": { "es": "Archivos que Windows guarda cuando un programa se cierra inesperadamente.", "en": "Files Windows saves when a program closes unexpectedly." }
+    },
+    {
+      "id": "squirrel-temp",
+      "name": { "es": "Instaladores temporales de apps", "en": "Temporary app installers" },
+      "paths": ["%LOCALAPPDATA%\\SquirrelTemp"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "explain": { "es": "Copias de instaladores que dejan apps como Discord o Teams al actualizarse.", "en": "Installer copies left behind by apps like Discord or Teams when they update." }
+    },
+    {
+      "id": "stremio-cache",
+      "name": { "es": "Caché de vídeo de Stremio", "en": "Stremio video cache" },
+      "paths": ["%APPDATA%\\stremio\\stremio-server\\stremio-cache"],
+      "category": "cache", "mode": "basic", "risk": "safe",
+      "blockingProcesses": ["stremio", "stremio-runtime"],
+      "explain": { "es": "Trozos de vídeo ya vistos. Stremio sigue funcionando igual.", "en": "Chunks of video already watched. Stremio keeps working the same." }
+    },
+    {
+      "id": "npm-cache",
+      "name": { "es": "Caché de npm", "en": "npm cache" },
+      "paths": ["%LOCALAPPDATA%\\npm-cache", "%APPDATA%\\npm-cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "blockingProcesses": ["node"],
+      "explain": { "es": "Paquetes descargados por npm. Se vuelven a bajar al instalar dependencias.", "en": "Packages downloaded by npm. Downloaded again when installing dependencies." }
+    },
+    {
+      "id": "pnpm-store",
+      "name": { "es": "Almacén de pnpm", "en": "pnpm store" },
+      "paths": ["%LOCALAPPDATA%\\pnpm\\store", "%LOCALAPPDATA%\\pnpm-cache"],
+      "category": "cache", "mode": "advanced", "risk": "review",
+      "blockingProcesses": ["node"],
+      "explain": { "es": "Los proyectos con pnpm enlazan aquí sus dependencias: tras borrarlo habrá que hacer pnpm install en cada uno.", "en": "pnpm projects link their dependencies here: after deleting, run pnpm install in each project." }
+    },
+    {
+      "id": "yarn-cache",
+      "name": { "es": "Caché de Yarn", "en": "Yarn cache" },
+      "paths": ["%LOCALAPPDATA%\\Yarn\\Cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Paquetes descargados por Yarn 1.", "en": "Packages downloaded by Yarn 1." }
+    },
+    {
+      "id": "maven-repo",
+      "name": { "es": "Repositorio local de Maven", "en": "Maven local repository" },
+      "paths": ["%USERPROFILE%\\.m2\\repository"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Dependencias Java descargadas. Maven las vuelve a bajar en la siguiente compilación.", "en": "Downloaded Java dependencies. Maven downloads them again on the next build." }
+    },
+    {
+      "id": "gradle-cache",
+      "name": { "es": "Caché de Gradle", "en": "Gradle cache" },
+      "paths": ["%USERPROFILE%\\.gradle\\caches"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Se vuelve a poblar en la siguiente compilación.", "en": "Repopulated on the next build." }
+    },
+    {
+      "id": "nuget-http-cache",
+      "name": { "es": "Caché HTTP de NuGet", "en": "NuGet HTTP cache" },
+      "paths": ["%LOCALAPPDATA%\\NuGet\\v3-cache", "%LOCALAPPDATA%\\NuGet\\plugins-cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Respuestas descargadas de NuGet. Se regeneran solas.", "en": "Downloaded NuGet responses. Regenerated automatically." }
+    },
+    {
+      "id": "conda-pkgs",
+      "name": { "es": "Paquetes descargados de conda", "en": "Downloaded conda packages" },
+      "paths": ["%USERPROFILE%\\miniconda3\\pkgs", "%USERPROFILE%\\anaconda3\\pkgs", "%LOCALAPPDATA%\\miniconda3\\pkgs"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Equivale a conda clean --all. Tus entornos no se tocan.", "en": "Same as conda clean --all. Your environments are not touched." }
+    },
+    {
+      "id": "pip-cache",
+      "name": { "es": "Caché de pip", "en": "pip cache" },
+      "paths": ["%LOCALAPPDATA%\\pip\\cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Paquetes de Python descargados.", "en": "Downloaded Python packages." }
+    },
+    {
+      "id": "go-build-cache",
+      "name": { "es": "Caché de compilación de Go", "en": "Go build cache" },
+      "paths": ["%LOCALAPPDATA%\\go-build"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Equivale a go clean -cache.", "en": "Same as go clean -cache." }
+    },
+    {
+      "id": "playwright-browsers",
+      "name": { "es": "Navegadores de Playwright", "en": "Playwright browsers" },
+      "paths": ["%LOCALAPPDATA%\\ms-playwright", "%LOCALAPPDATA%\\ms-playwright-go"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Se reinstalan con npx playwright install.", "en": "Reinstalled with npx playwright install." }
+    },
+    {
+      "id": "cypress-cache",
+      "name": { "es": "Binarios de Cypress", "en": "Cypress binaries" },
+      "paths": ["%LOCALAPPDATA%\\Cypress\\Cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Cypress se los vuelve a descargar al usarlo.", "en": "Cypress downloads them again when used." }
+    },
+    {
+      "id": "docker-installer",
+      "name": { "es": "Instaladores antiguos de Docker", "en": "Old Docker installers" },
+      "paths": ["%LOCALAPPDATA%\\Docker Desktop Installer"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "explain": { "es": "Copias de instaladores de Docker Desktop que ya no hacen falta.", "en": "Copies of Docker Desktop installers no longer needed." }
+    },
+    {
+      "id": "vscode-cache",
+      "name": { "es": "Caché de VS Code", "en": "VS Code cache" },
+      "paths": ["%APPDATA%\\Code\\Cache", "%APPDATA%\\Code\\CachedData", "%APPDATA%\\Code\\CachedExtensionVSIXs", "%APPDATA%\\Code\\Code Cache"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "blockingProcesses": ["Code"],
+      "explain": { "es": "Cachés internas del editor. Tus ajustes y extensiones no se tocan.", "en": "Editor internal caches. Your settings and extensions are not touched." }
+    },
+    {
+      "id": "oracle-java-installer-cache",
+      "name": { "es": "Instaladores antiguos de Java", "en": "Old Java installers" },
+      "paths": ["%LOCALLOW%\\Oracle\\Java"],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "requiresAdmin": true,
+      "explain": { "es": "Copias de instaladores de JDK y JRE antiguos. Tus JDK instalados no dependen de esto.", "en": "Copies of old JDK and JRE installers. Your installed JDKs do not depend on this." }
+    },
+    {
+      "id": "dism-component-cleanup",
+      "name": { "es": "Limpieza del almacén de componentes (WinSxS)", "en": "Component store cleanup (WinSxS)" },
+      "paths": [],
+      "category": "cache", "mode": "advanced", "risk": "safe",
+      "requiresAdmin": true,
+      "action": { "type": "runCommand", "commands": [{ "file": "dism.exe", "args": ["/Online", "/Cleanup-Image", "/StartComponentCleanup"] }] },
+      "explain": { "es": "La limpieza oficial de Windows para versiones antiguas de componentes. Tarda varios minutos y su tamaño no se puede medir antes.", "en": "Windows' official cleanup of old component versions. Takes several minutes; its size can't be measured beforehand." }
+    },
+
+    // ───────────── Elementos grandes: decide el usuario ─────────────
+    {
+      "id": "docker-wsl-data",
+      "name": { "es": "Imágenes y contenedores de Docker", "en": "Docker images and containers" },
+      "paths": ["%LOCALAPPDATA%\\Docker\\wsl"],
+      "category": "large", "mode": "advanced", "risk": "review",
+      "condition": { "appInstalled": ["Docker Desktop"] },
+      "action": {
+        "type": "runCommand",
+        "commands": [
+          { "file": "wsl.exe", "args": ["--unregister", "docker-desktop"], "ignoreExitCode": true },
+          { "file": "wsl.exe", "args": ["--unregister", "docker-desktop-data"], "ignoreExitCode": true }
+        ],
+        "thenDelete": true
+      },
+      "blockingProcesses": ["Docker Desktop", "com.docker.backend", "com.docker.build"],
+      "explain": { "es": "Borra TODAS las imágenes, contenedores y volúmenes. Docker Desktop seguirá funcionando y creará un disco limpio.", "en": "Deletes ALL images, containers and volumes. Docker Desktop keeps working and creates a clean disk." }
+    },
+    {
+      "id": "android-sdk",
+      "name": { "es": "SDK de Android", "en": "Android SDK" },
+      "paths": ["%LOCALAPPDATA%\\Android\\Sdk"],
+      "category": "large", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["Android Studio"] },
+      "explain": { "es": "Android Studio no está instalado, pero si compilas apps con Capacitor, React Native o Flutter lo necesitas.", "en": "Android Studio is not installed, but you need this if you build apps with Capacitor, React Native or Flutter." }
+    },
+    {
+      "id": "virtualbox-vms",
+      "name": { "es": "Máquinas virtuales de VirtualBox", "en": "VirtualBox virtual machines" },
+      "paths": ["%USERPROFILE%\\VirtualBox VMs", "%USERPROFILE%\\.VirtualBox"],
+      "category": "large", "mode": "advanced", "risk": "review",
+      "condition": { "appNotInstalled": ["VirtualBox"] },
+      "explain": { "es": "VirtualBox no está instalado, pero las máquinas virtuales son datos tuyos.", "en": "VirtualBox is not installed, but the virtual machines are your own data." }
+    },
+    {
+      "id": "claude-vm-bundle",
+      "name": { "es": "Máquina virtual de Claude Desktop", "en": "Claude Desktop virtual machine" },
+      "paths": ["%APPDATA%\\Claude\\vm_bundles"],
+      "category": "large", "mode": "advanced", "risk": "review",
+      "blockingProcesses": ["claude"],
+      "explain": { "es": "Se vuelve a descargar si usas las funciones de entorno local de Claude.", "en": "Downloaded again if you use Claude's local environment features." }
+    }
+  ]
+}

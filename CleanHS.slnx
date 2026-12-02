@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CleanHS.App/CleanHS.App.csproj" />
+    <Project Path="src/CleanHS.Core/CleanHS.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CleanHS.Core.Tests/CleanHS.Core.Tests.csproj" />
+  </Folder>
+</Solution>

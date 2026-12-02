@@ -1,0 +1,11 @@
+bin/
+obj/
+artifacts/
+Releases/
+publish/
+*.user
+*.suo
+.vs/
+.idea/
+TestResults/
+*.binlog
