@@ -32,6 +32,60 @@ public class DeleteAndPlanTests
     }
 
     [Fact]
+    public void Delete_refuses_a_path_reached_through_a_junction_in_the_middle()
+    {
+        using var t = new TempDir();
+        var keep = t.File("important", "outside", "sub", "keep.txt");
+        var via = Path.Combine(t.Root, "via");
+        CreateJunction(via, Path.Combine(t.Root, "outside"));
+
+        var stats = SafeDelete.Run(Path.Combine(via, "sub"), deleteRoot: true, simulate: false);
+
+        Assert.True(File.Exists(keep), "the file behind the junction must survive");
+        Assert.Equal(1, stats.Redirected);
+        Assert.Equal(0, stats.Files);
+    }
+
+    [Fact]
+    public void Delete_does_not_follow_a_folder_swapped_for_a_junction_mid_run()
+    {
+        using var t = new TempDir();
+        var keep = t.File("important", "outside", "keep.txt");
+        var outside = Path.GetDirectoryName(keep)!;
+        var victim = t.Dir("victim");
+        var sub = t.Dir("victim", "sub");
+        t.File("x", "victim", "sub", "x.txt");
+
+        void SwapForJunction(string p)
+        {
+            if (!PathUtil.AreSame(p, sub)) return;
+            Directory.Delete(sub, recursive: true);
+            CreateJunction(sub, outside);
+        }
+
+        var stats = SafeDelete.RunCore(victim, deleteRoot: true, simulate: false, null, null, default, SwapForJunction);
+
+        Assert.True(File.Exists(keep), "the file behind the swapped junction must survive");
+        Assert.Equal(0, stats.Errors);
+    }
+
+    [Fact]
+    public void Delete_removes_read_only_files_and_folders()
+    {
+        using var t = new TempDir();
+        var dir = t.Dir("ro");
+        File.SetAttributes(t.File("x", "ro", "locked.txt"), FileAttributes.ReadOnly);
+        File.SetAttributes(t.File("x", "ro", "sub", "locked.txt"), FileAttributes.ReadOnly);
+        new DirectoryInfo(Path.Combine(dir, "sub")).Attributes |= FileAttributes.ReadOnly;
+
+        var stats = SafeDelete.Run(dir, deleteRoot: true, simulate: false);
+
+        Assert.Equal(0, stats.Errors);
+        Assert.Equal(2, stats.Files);
+        Assert.False(Directory.Exists(dir));
+    }
+
+    [Fact]
     public void Simulation_counts_but_deletes_nothing()
     {
         using var t = new TempDir();
@@ -171,6 +225,28 @@ public class DeleteAndPlanTests
         var (f3, e3) = validator.Validate(new PlanItem { RuleId = null, Kind = FindingKind.Path, Paths = [windows] });
         Assert.Null(f3);
         Assert.Equal(Texts.NotHeuristic, e3);
+    }
+
+    [Fact]
+    public void Executor_reports_a_path_that_goes_through_a_link_and_deletes_nothing()
+    {
+        using var t = new TempDir();
+        var (scanner, _, _) = BuildSandbox(t);
+        var keep = t.File("important", "outside", "sub", "keep.txt");
+        var via = Path.Combine(t.Root, "Users", "test", "AppData", "Local", "via");
+        CreateJunction(via, Path.Combine(t.Root, "outside"));
+        var finding = new Finding
+        {
+            Id = "linked", Kind = FindingKind.Path, Title = new("x", "x"), Explain = new("x", "x"), Paths = [Path.Combine(via, "sub")],
+            Action = new RuleAction { Type = ActionType.DeleteFolder },
+        };
+
+        var result = new Executor(scanner.Protection, t.Dir("backup"), Language.Es).Execute(finding, simulate: false);
+
+        Assert.True(File.Exists(keep));
+        Assert.Equal(ResultStatus.Skipped, result.Status);
+        Assert.Equal(0, result.BytesFreed);
+        Assert.Contains(Texts.Redirected.Es, result.Message);
     }
 
     [Fact]

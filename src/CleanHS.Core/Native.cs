@@ -1,7 +1,27 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
 
 namespace CleanHS.Core;
+
+internal enum OpenOutcome { Opened, Missing, Redirected, Failed }
+
+internal sealed class OpenResult : IDisposable
+{
+    private const uint DirectoryAttribute = 0x10, ReparsePointAttribute = 0x400;
+
+    public OpenOutcome Outcome { get; init; }
+    public SafeFileHandle? Handle { get; init; }
+    public uint Attributes { get; init; }
+    public int Error { get; init; }
+
+    public bool IsDirectory => (Attributes & DirectoryAttribute) != 0;
+    public bool IsLink => (Attributes & ReparsePointAttribute) != 0;
+
+    public void Dispose() => Handle?.Dispose();
+}
 
 internal static partial class Native
 {
@@ -29,6 +49,129 @@ internal static partial class Native
 
     public static int EmptyRecycleBin() =>
         SHEmptyRecycleBin(IntPtr.Zero, null, SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND);
+
+    // ───────────── Acceso por handle, sin seguir enlaces ─────────────
+
+    private const uint FileReadAttributes = 0x80, DeleteAccess = 0x10000;
+    private const uint ShareRead = 0x1, ShareWrite = 0x2;
+    private const uint OpenExisting = 3;
+    private const uint FlagBackupSemantics = 0x02000000, FlagOpenReparsePoint = 0x00200000;
+    private const int FileAttributeTagInfoClass = 9, FileDispositionInfoExClass = 21;
+    private const uint DispositionDelete = 0x1, DispositionPosix = 0x2, DispositionIgnoreReadOnly = 0x10;
+    private const int ErrorFileNotFound = 2, ErrorPathNotFound = 3;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileAttributeTagInfo
+    {
+        public uint FileAttributes;
+        public uint ReparseTag;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileDispositionInfoEx
+    {
+        public uint Flags;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition,
+        uint flags, IntPtr template);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int infoClass, out FileAttributeTagInfo info, uint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int infoClass, ref FileDispositionInfoEx info, uint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileSizeEx(SafeFileHandle handle, out long size);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetFinalPathNameByHandleW(SafeFileHandle handle, StringBuilder buffer, uint size, uint flags);
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetLongPathNameW(string path, StringBuilder buffer, uint size);
+
+    private static string ToExtended(string path) =>
+        path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path
+        : path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..]
+        : @"\\?\" + path;
+
+    private static string FromExtended(string path) =>
+        path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase) ? @"\\" + path[8..]
+        : path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path[4..]
+        : path;
+
+    /// <summary>Nombre largo de una ruta: GetFinalPathNameByHandle siempre devuelve nombres largos, nunca 8.3.</summary>
+    public static string ToLongPath(string path)
+    {
+        var buffer = new StringBuilder(512);
+        var n = GetLongPathNameW(ToExtended(path), buffer, (uint)buffer.Capacity);
+        if (n > buffer.Capacity)
+        {
+            buffer = new StringBuilder((int)n + 1);
+            n = GetLongPathNameW(ToExtended(path), buffer, (uint)buffer.Capacity);
+        }
+        return n == 0 ? path : FromExtended(buffer.ToString());
+    }
+
+    private static string? FinalPath(SafeFileHandle handle)
+    {
+        var buffer = new StringBuilder(512);
+        var n = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+        if (n > buffer.Capacity)
+        {
+            buffer = new StringBuilder((int)n + 1);
+            n = GetFinalPathNameByHandleW(handle, buffer, (uint)buffer.Capacity, 0);
+        }
+        return n == 0 ? null : FromExtended(buffer.ToString());
+    }
+
+    /// <summary>
+    /// Abre el elemento sin seguir enlaces y sin permitir que otro lo renombre o lo sustituya mientras esté abierto.
+    /// Si la ruta real del handle no es exactamente <paramref name="expectedPath"/>, algún componente es un enlace
+    /// y el resultado es <see cref="OpenOutcome.Redirected"/>.
+    /// </summary>
+    public static OpenResult OpenNoFollow(string expectedPath, bool forDelete)
+    {
+        var handle = CreateFileW(ToExtended(expectedPath), FileReadAttributes | (forDelete ? DeleteAccess : 0),
+            ShareRead | ShareWrite, IntPtr.Zero, OpenExisting, FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
+        if (handle.IsInvalid)
+        {
+            var error = Marshal.GetLastWin32Error();
+            handle.Dispose();
+            return new OpenResult
+            {
+                Outcome = error is ErrorFileNotFound or ErrorPathNotFound ? OpenOutcome.Missing : OpenOutcome.Failed,
+                Error = error,
+            };
+        }
+
+        if (!GetFileInformationByHandleEx(handle, FileAttributeTagInfoClass, out var info, (uint)Marshal.SizeOf<FileAttributeTagInfo>()))
+        {
+            var error = Marshal.GetLastWin32Error();
+            handle.Dispose();
+            return new OpenResult { Outcome = OpenOutcome.Failed, Error = error };
+        }
+
+        var actual = FinalPath(handle);
+        if (actual is null || !string.Equals(actual, expectedPath, StringComparison.OrdinalIgnoreCase))
+        {
+            handle.Dispose();
+            return new OpenResult { Outcome = OpenOutcome.Redirected };
+        }
+        return new OpenResult { Outcome = OpenOutcome.Opened, Handle = handle, Attributes = info.FileAttributes };
+    }
+
+    public static long FileLength(SafeFileHandle handle) => GetFileSizeEx(handle, out var size) ? size : 0;
+
+    /// <summary>Borra lo que representa el handle (un enlace se borra como enlace). Lanza Win32Exception si falla.</summary>
+    public static void DeleteByHandle(SafeFileHandle handle)
+    {
+        var info = new FileDispositionInfoEx { Flags = DispositionDelete | DispositionPosix | DispositionIgnoreReadOnly };
+        if (!SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref info, (uint)Marshal.SizeOf<FileDispositionInfoEx>()))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
 }
 
 public static class ProcessRunner

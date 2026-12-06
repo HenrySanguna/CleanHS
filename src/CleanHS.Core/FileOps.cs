@@ -69,6 +69,7 @@ public sealed class DeleteStats
     public long Files { get; set; }
     public long Errors { get; set; }
     public long Skipped { get; set; }
+    public long Redirected { get; set; }
     public string? FirstError { get; set; }
 
     public void Fail(Exception ex)
@@ -78,9 +79,11 @@ public sealed class DeleteStats
     }
 }
 
+
 /// <summary>
-/// Borrado recursivo que nunca sigue enlaces: un junction o symlink se borra como enlace,
-/// sin tocar lo que hay al otro lado.
+/// Borrado recursivo que nunca sale de la carpeta pedida. Cada elemento se abre por handle sin seguir enlaces
+/// y su ruta real debe coincidir con la esperada: un junction o symlink se borra como enlace, y una ruta que pasa
+/// por un enlace no se toca. Mientras se trabaja dentro de una carpeta, esta queda abierta y nadie puede sustituirla.
 /// </summary>
 public static class SafeDelete
 {
@@ -96,104 +99,117 @@ public static class SafeDelete
     /// <param name="childGuard">Si se indica, cada hijo directo se comprueba antes de borrarlo.</param>
     /// <param name="olderThanUtc">Si se indica, solo borra hijos directos sin cambios desde esa fecha.</param>
     public static DeleteStats Run(string path, bool deleteRoot, bool simulate, Func<string, bool>? childGuard = null,
-        DateTime? olderThanUtc = null, CancellationToken ct = default)
+        DateTime? olderThanUtc = null, CancellationToken ct = default) =>
+        RunCore(path, deleteRoot, simulate, childGuard, olderThanUtc, ct, null);
+
+    /// <param name="beforeOpen">Solo para pruebas: se invoca justo antes de abrir cada elemento.</param>
+    internal static DeleteStats RunCore(string path, bool deleteRoot, bool simulate, Func<string, bool>? childGuard,
+        DateTime? olderThanUtc, CancellationToken ct, Action<string>? beforeOpen)
     {
         var stats = new DeleteStats();
-
-        if (File.Exists(path))
-        {
-            DeleteFile(new FileInfo(path), simulate, stats);
-            return stats;
-        }
-
-        var root = new DirectoryInfo(path);
-        if (!root.Exists) return stats;
-
-        if (root.Attributes.HasFlag(FileAttributes.ReparsePoint))
-        {
-            if (deleteRoot && !simulate)
-            {
-                try { Directory.Delete(root.FullName, false); } catch (Exception ex) { stats.Fail(ex); }
-            }
-            return stats;
-        }
-
-        List<FileSystemInfo> children;
-        try { children = root.EnumerateFileSystemInfos("*", Options).ToList(); }
+        string expected;
+        try { expected = Native.ToLongPath(PathUtil.Normalize(path)); }
         catch (Exception ex) { stats.Fail(ex); return stats; }
 
-        foreach (var child in children)
+        var walk = new Walk(stats, simulate, beforeOpen, ct);
+        using var root = walk.Open(expected, forDelete: deleteRoot && !simulate);
+        if (root is null) return stats;
+
+        if (root.IsLink)
         {
-            ct.ThrowIfCancellationRequested();
-            if (childGuard is not null && !childGuard(child.FullName)) { stats.Skipped++; continue; }
-            if (olderThanUtc is not null && child.LastWriteTimeUtc > olderThanUtc) { stats.Skipped++; continue; }
-            DeleteEntry(child, simulate, stats, ct);
+            if (deleteRoot && !simulate) walk.TryDelete(root);
+            return stats;
+        }
+        if (!root.IsDirectory)
+        {
+            walk.DeleteFile(root);
+            return stats;
         }
 
-        if (deleteRoot && !simulate && stats.Errors == 0 && stats.Skipped == 0)
-        {
-            try { Directory.Delete(root.FullName, false); } catch (Exception ex) { stats.Fail(ex); }
-        }
+        walk.DeleteChildren(expected, childGuard, olderThanUtc);
+
+        if (deleteRoot && !simulate && stats.Errors == 0 && stats.Skipped == 0 && stats.Redirected == 0)
+            walk.TryDelete(root);
         return stats;
     }
 
-    private static void DeleteEntry(FileSystemInfo entry, bool simulate, DeleteStats stats, CancellationToken ct)
+    private sealed class Walk(DeleteStats stats, bool simulate, Action<string>? beforeOpen, CancellationToken ct)
     {
-        if (entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        public OpenResult? Open(string expected, bool forDelete)
         {
-            if (simulate) return;
+            beforeOpen?.Invoke(expected);
+            var result = Native.OpenNoFollow(expected, forDelete);
+            switch (result.Outcome)
+            {
+                case OpenOutcome.Opened:
+                    return result;
+                case OpenOutcome.Redirected:
+                    stats.Redirected++;
+                    break;
+                case OpenOutcome.Failed:
+                    stats.Fail(new System.ComponentModel.Win32Exception(result.Error));
+                    break;
+            }
+            result.Dispose();
+            return null;
+        }
+
+        public bool TryDelete(OpenResult entry)
+        {
             try
             {
-                if (entry is DirectoryInfo) Directory.Delete(entry.FullName, false);
-                else File.Delete(entry.FullName);
+                Native.DeleteByHandle(entry.Handle!);
+                return true;
             }
-            catch (Exception ex) { stats.Fail(ex); }
-            return;
+            catch (Exception ex)
+            {
+                stats.Fail(ex);
+                return false;
+            }
         }
 
-        if (entry is FileInfo f)
+        public void DeleteFile(OpenResult file)
         {
-            DeleteFile(f, simulate, stats);
-            return;
-        }
-
-        var dir = (DirectoryInfo)entry;
-        List<FileSystemInfo> children;
-        try { children = dir.EnumerateFileSystemInfos("*", Options).ToList(); }
-        catch (Exception ex) { stats.Fail(ex); return; }
-
-        foreach (var c in children)
-        {
-            ct.ThrowIfCancellationRequested();
-            DeleteEntry(c, simulate, stats, ct);
-        }
-
-        if (simulate) return;
-        try
-        {
-            if (dir.Attributes.HasFlag(FileAttributes.ReadOnly)) dir.Attributes &= ~FileAttributes.ReadOnly;
-            Directory.Delete(dir.FullName, false);
-        }
-        catch (Exception ex) { stats.Fail(ex); }
-    }
-
-    private static void DeleteFile(FileInfo f, bool simulate, DeleteStats stats)
-    {
-        long len;
-        try { len = f.Length; } catch { len = 0; }
-        if (simulate)
-        {
-            stats.Bytes += len;
-            stats.Files++;
-            return;
-        }
-        try
-        {
-            if (f.Attributes.HasFlag(FileAttributes.ReadOnly)) f.Attributes &= ~FileAttributes.ReadOnly;
-            f.Delete();
-            stats.Bytes += len;
+            var length = Native.FileLength(file.Handle!);
+            if (!simulate && !TryDelete(file)) return;
+            stats.Bytes += length;
             stats.Files++;
         }
-        catch (Exception ex) { stats.Fail(ex); }
+
+        /// <summary>Borra el contenido de una carpeta ya abierta. Los filtros solo se aplican a sus hijos directos.</summary>
+        public void DeleteChildren(string expected, Func<string, bool>? guard = null, DateTime? olderThanUtc = null)
+        {
+            List<FileSystemInfo> children;
+            try { children = new DirectoryInfo(expected).EnumerateFileSystemInfos("*", Options).ToList(); }
+            catch (Exception ex) { stats.Fail(ex); return; }
+
+            foreach (var child in children)
+            {
+                ct.ThrowIfCancellationRequested();
+                if (guard is not null && !guard(child.FullName)) { stats.Skipped++; continue; }
+                if (olderThanUtc is not null && child.LastWriteTimeUtc > olderThanUtc) { stats.Skipped++; continue; }
+                DeleteEntry(Path.Combine(expected, child.Name));
+            }
+        }
+
+        private void DeleteEntry(string expected)
+        {
+            using var entry = Open(expected, forDelete: !simulate);
+            if (entry is null) return;
+
+            if (entry.IsLink)
+            {
+                if (!simulate) TryDelete(entry);
+                return;
+            }
+            if (!entry.IsDirectory)
+            {
+                DeleteFile(entry);
+                return;
+            }
+
+            DeleteChildren(expected);
+            if (!simulate) TryDelete(entry);
+        }
     }
 }

@@ -22,5 +22,6 @@ public static class Texts
     public static readonly LocalizedText NotHeuristic = new("La carpeta ya no cumple los criterios", "The folder no longer meets the criteria");
     public static readonly LocalizedText CancelledUac = new("Cancelado: no se concedió permiso de administrador", "Cancelled: administrator permission was not granted");
     public static readonly LocalizedText Simulated = new("Simulación: no se borró nada", "Simulation: nothing was deleted");
-    public static readonly LocalizedText InUse = new("Algunos archivos estaban en uso y se saltaron", "Some files were in use and were skipped");
+    public static readonly LocalizedText Redirected = new("La ruta real no coincide (pasa por un enlace); no se borró", "The real path does not match (it goes through a link); nothing was deleted");
+    public static readonly LocalizedText InUse =new("Algunos archivos estaban en uso y se saltaron", "Some files were in use and were skipped");
 }

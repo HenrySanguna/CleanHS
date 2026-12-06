@@ -1,0 +1,26 @@
+# review-findings
+
+Objective: fix the high and medium findings of the 2026-12-06 engine review. Branch `fix/review-findings` (from `main` 2157847).
+Delivery: one commit per task, `ask-on-risk`. Runner: `dotnet test tests/CleanHS.Core.Tests` (xUnit).
+
+## Specs
+
+- S1 (high) Deletion must never leave the intended folder: no junction race while recursing (e.g. `C:\Windows\Temp`), no redirection through a junction in an intermediate component (e.g. `C:\ProgramData\NVIDIA Corporation\Downloader`). Handle-based deletion; every opened handle's final path must equal the expected path; mismatch = not deleted, reported as redirected (bilingual text). `SafeDelete.Run` signature unchanged.
+- S2 (medium-high) A program on a drive that is not present (external / locked / unmapped) must not be reported as orphan (services, tasks, Run entries, Security Center) nor its uninstall entry as broken. Services whose image is under the Windows directory are never orphans.
+- S3 (medium) `minAgeHours` emptying: a direct child folder is old only if its whole subtree is older than the cutoff; incomplete measurement = skip.
+- S4 (medium) `stopServices`: only services that were running are stopped and restarted.
+- Out of scope: low findings 5-7 of the review.
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|----|-------|-------|--------|--------|
+| T1 | S1 | inline + independent verifier (risk items 1, 2) | pending | |
+| T2 | S2 | inline | pending | |
+| T3 | S3 | inline | pending | |
+| T4 | S4 | inline | pending | |
+
+## Log
+
+- L1 (user, 2026-12-06): "me parece bien empezar por los puntos 1 y 2. pero primero genera un plan para arreglar los fallos altos y medios"
+- L2: plan approved (plan file `~/.claude/plans/me-parece-bien-empezar-expressive-hamming-*.md`). Order: T1, T2, T3, T4.

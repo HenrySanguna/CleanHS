@@ -73,6 +73,8 @@ public sealed class Executor
             var stats = SafeDelete.Run(path, deleteRoot: !emptying, simulate, guard, olderThan, ct);
             bytes += stats.Bytes;
             errors += stats.Errors;
+            skipped += stats.Redirected;
+            if (stats.Redirected > 0) firstError ??= $"{path}: {Texts.Redirected.Get(_lang)}";
             firstError ??= stats.FirstError;
         }
 
