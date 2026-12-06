@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Windows.Threading;
 using CleanHS.App.Localization;
 using CleanHS.Core;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -25,6 +26,8 @@ public sealed partial class MainViewModel : ObservableObject
     private CancellationTokenSource? _cts;
     private string? _lastLog;
     private bool _bulkSelecting;
+    private readonly DispatcherTimer _openAppsTimer = new() { Interval = TimeSpan.FromSeconds(3) };
+    private bool _refreshingOpenApps;
 
     private static Loc L => Loc.Instance;
 
@@ -61,6 +64,7 @@ public sealed partial class MainViewModel : ObservableObject
         _isAdvanced = _settings.Advanced;
         RefreshDisk();
         RefreshModeHint();
+        _openAppsTimer.Tick += async (_, _) => await RefreshOpenAppsAsync();
 
         try
         {
@@ -136,6 +140,7 @@ public sealed partial class MainViewModel : ObservableObject
                 item = new FindingItemViewModel(f, false, OnSelectionChanged);
                 _allItems.Add(item);
             }
+            await RefreshOpenAppsAsync();
             _bulkSelecting = true;
             foreach (var i in _allItems) i.IsSelected = i.DefaultSelected;
             _bulkSelecting = false;
@@ -190,6 +195,32 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedText = L.Format("results_selected", Loc.Bytes(selected.Sum(i => i.Finding.SizeBytes ?? 0)), selected.Count);
     }
 
+    partial void OnStateChanged(AppState value)
+    {
+        if (value == AppState.Results) _openAppsTimer.Start();
+        else _openAppsTimer.Stop();
+    }
+
+    private async Task RefreshOpenAppsAsync()
+    {
+        if (_refreshingOpenApps || _allItems.Count == 0) return;
+        _refreshingOpenApps = true;
+        try
+        {
+            var findings = _allItems.Select(i => i.Finding).ToList();
+            var blocked = await Task.Run(() =>
+                RunningApps.Blocking(findings, ProcessRunner.RunningAmong(findings.SelectMany(f => f.BlockingProcesses))));
+            var appOf = new Dictionary<Finding, AppToClose>();
+            foreach (var b in blocked)
+                foreach (var f in b.Findings) appOf.TryAdd(f, b.App);
+            foreach (var i in _allItems) i.OpenApp = appOf.GetValueOrDefault(i.Finding);
+        }
+        finally
+        {
+            _refreshingOpenApps = false;
+        }
+    }
+
     [RelayCommand]
     private void SelectSafe()
     {
@@ -231,9 +262,34 @@ public sealed partial class MainViewModel : ObservableObject
             while (true)
             {
                 var running = ProcessRunner.RunningAmong(selected.SelectMany(f => f.BlockingProcesses));
-                if (running.Count == 0) break;
-                var retry = await Dialogs.ConfirmAsync(L["blocking_title"], L.Format("blocking_text", string.Join(", ", running)), L["retry"], L["cancel"]);
-                if (!retry) return;
+                var blocked = RunningApps.Blocking(selected, running);
+                if (blocked.Count == 0) break;
+
+                var blockedFindings = blocked.SelectMany(b => b.Findings).ToHashSet();
+                var ready = selected.Where(f => !blockedFindings.Contains(f)).ToList();
+                var lang = L.Language;
+                var entries = blocked.Select(b => new Dialogs.BlockingEntry(
+                    b.App.Name.Get(lang),
+                    b.App.HowToClose.Get(lang),
+                    L.Format("blocking_affects", string.Join(", ", b.Findings.Select(f => f.Title.Get(lang)))))).ToList();
+                var watched = blocked.SelectMany(b => b.Findings).ToList();
+                var choice = await Dialogs.BlockingAsync(
+                    L["blocking_title"],
+                    L[ready.Count > 0 ? "blocking_text" : "blocking_text_all"],
+                    L["blocking_waiting"],
+                    L["blocking_closed"],
+                    entries,
+                    () => RunningApps.Blocking(watched, ProcessRunner.RunningAmong(watched.SelectMany(f => f.BlockingProcesses)))
+                        .Select(b => b.App.Name.Get(lang)).ToList(),
+                    ready.Count > 0 ? L.Format("blocking_skip", ready.Count) : null,
+                    L["cancel"]);
+
+                if (choice == Dialogs.BlockingChoice.Cancel) return;
+                if (choice == Dialogs.BlockingChoice.SkipBlocked)
+                {
+                    selected = ready;
+                    break;
+                }
             }
 
             var text = L.Format("confirm_text", Loc.Bytes(selected.Sum(f => f.SizeBytes ?? 0)), selected.Count);

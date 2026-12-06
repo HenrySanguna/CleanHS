@@ -216,7 +216,11 @@
                                                                     <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" Style="{StaticResource Badge}" Visibility="{Binding IsAdmin, Converter={StaticResource BoolVis}}">
                                                                         <TextBlock FontSize="11" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Text="{Binding AdminText}" />
                                                                     </Border>
+                                                                    <Border Background="{DynamicResource SystemFillColorCriticalBackgroundBrush}" Style="{StaticResource Badge}" ToolTip="{Binding OpenHint}" Visibility="{Binding IsBlocked, Converter={StaticResource BoolVis}}">
+                                                                        <TextBlock FontSize="11" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Text="{Binding OpenText}" />
+                                                                    </Border>
                                                                 </WrapPanel>
+                                                                <TextBlock Margin="0,3,0,0" FontSize="12" Style="{StaticResource Secondary}" Text="{Binding OpenHint}" TextWrapping="Wrap" Visibility="{Binding IsBlocked, Converter={StaticResource BoolVis}}" />
                                                                 <TextBlock Margin="0,3,0,0" FontSize="13" Style="{StaticResource Secondary}" Text="{Binding Explain}" />
                                                                 <TextBlock Margin="0,5,0,0" Style="{StaticResource Mono}" Text="{Binding PathsText}" ToolTip="{Binding PathsTooltip}" Visibility="{Binding HasPaths, Converter={StaticResource BoolVis}}" />
                                                             </StackPanel>

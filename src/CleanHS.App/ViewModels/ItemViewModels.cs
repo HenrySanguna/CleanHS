@@ -43,7 +43,15 @@ public sealed partial class FindingItemViewModel : ObservableObject
     public string RiskText => L[IsSafe ? "risk_safe" : "risk_review"];
     public bool IsAdmin => Finding.RequiresAdmin;
     public string AdminText => L["admin"];
-    public bool DefaultSelected => Finding.Risk == Risk.Safe && Finding.Category != RuleCategory.Large;
+    public bool DefaultSelected => Finding.Risk == Risk.Safe && Finding.Category != RuleCategory.Large && OpenApp is null;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBlocked), nameof(OpenText), nameof(OpenHint))]
+    private AppToClose? _openApp;
+
+    public bool IsBlocked => OpenApp is not null;
+    public string OpenText => OpenApp is null ? "" : L.Format("open_badge", OpenApp.Name.Get(L.Language));
+    public string OpenHint => OpenApp?.HowToClose.Get(L.Language) ?? "";
 
     public void RefreshTexts() => OnPropertyChanged(string.Empty);
 }
