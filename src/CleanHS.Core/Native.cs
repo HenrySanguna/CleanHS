@@ -56,9 +56,10 @@ internal static partial class Native
     private const uint ShareRead = 0x1, ShareWrite = 0x2;
     private const uint OpenExisting = 3;
     private const uint FlagBackupSemantics = 0x02000000, FlagOpenReparsePoint = 0x00200000;
-    private const int FileAttributeTagInfoClass = 9, FileDispositionInfoExClass = 21;
+    private const int FileAttributeTagInfoClass = 9, FileDispositionInfoClass = 4, FileDispositionInfoExClass = 21;
     private const uint DispositionDelete = 0x1, DispositionPosix = 0x2, DispositionIgnoreReadOnly = 0x10;
     private const int ErrorFileNotFound = 2, ErrorPathNotFound = 3;
+    private const int ErrorInvalidFunction = 1, ErrorNotSupported = 50, ErrorInvalidParameter = 87;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FileAttributeTagInfo
@@ -73,6 +74,12 @@ internal static partial class Native
         public uint Flags;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FileDispositionInfo
+    {
+        public byte DeleteFile;
+    }
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(string name, uint access, uint share, IntPtr security, uint disposition,
         uint flags, IntPtr template);
@@ -84,6 +91,9 @@ internal static partial class Native
     private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int infoClass, ref FileDispositionInfoEx info, uint size);
 
     [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool SetFileInformationByHandle(SafeFileHandle handle, int infoClass, ref FileDispositionInfo info, uint size);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetFileSizeEx(SafeFileHandle handle, out long size);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
@@ -92,7 +102,8 @@ internal static partial class Native
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint GetLongPathNameW(string path, StringBuilder buffer, uint size);
 
-    private static string ToExtended(string path) =>
+    /// <summary>Prefijo \\?\ : Win32 usa el nombre tal cual, sin quitar puntos ni espacios finales y sin límite de 260.</summary>
+    public static string ToExtended(string path) =>
         path.StartsWith(@"\\?\", StringComparison.Ordinal) ? path
         : path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path[2..]
         : @"\\?\" + path;
@@ -169,8 +180,19 @@ internal static partial class Native
     public static void DeleteByHandle(SafeFileHandle handle)
     {
         var info = new FileDispositionInfoEx { Flags = DispositionDelete | DispositionPosix | DispositionIgnoreReadOnly };
-        if (!SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref info, (uint)Marshal.SizeOf<FileDispositionInfoEx>()))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (SetFileInformationByHandle(handle, FileDispositionInfoExClass, ref info, (uint)Marshal.SizeOf<FileDispositionInfoEx>()))
+            return;
+
+        var error = Marshal.GetLastWin32Error();
+        // FAT, exFAT y algunos recursos de red no admiten la semántica POSIX: se usa el borrado clásico.
+        if (error is ErrorInvalidFunction or ErrorNotSupported or ErrorInvalidParameter)
+        {
+            var classic = new FileDispositionInfo { DeleteFile = 1 };
+            if (SetFileInformationByHandle(handle, FileDispositionInfoClass, ref classic, (uint)Marshal.SizeOf<FileDispositionInfo>()))
+                return;
+            error = Marshal.GetLastWin32Error();
+        }
+        throw new Win32Exception(error);
     }
 }
 

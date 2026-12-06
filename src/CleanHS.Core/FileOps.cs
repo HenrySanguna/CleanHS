@@ -180,15 +180,16 @@ public static class SafeDelete
         public void DeleteChildren(string expected, Func<string, bool>? guard = null, DateTime? olderThanUtc = null)
         {
             List<FileSystemInfo> children;
-            try { children = new DirectoryInfo(expected).EnumerateFileSystemInfos("*", Options).ToList(); }
+            try { children = new DirectoryInfo(Native.ToExtended(expected)).EnumerateFileSystemInfos("*", Options).ToList(); }
             catch (Exception ex) { stats.Fail(ex); return; }
 
             foreach (var child in children)
             {
                 ct.ThrowIfCancellationRequested();
-                if (guard is not null && !guard(child.FullName)) { stats.Skipped++; continue; }
+                var childPath = Path.Combine(expected, child.Name);
+                if (guard is not null && !guard(childPath)) { stats.Skipped++; continue; }
                 if (olderThanUtc is not null && child.LastWriteTimeUtc > olderThanUtc) { stats.Skipped++; continue; }
-                DeleteEntry(Path.Combine(expected, child.Name));
+                DeleteEntry(childPath);
             }
         }
 
