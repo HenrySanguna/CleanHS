@@ -50,14 +50,21 @@ public sealed class OrphanDetector
         try { a(); } catch { /* una fuente que falla no debe tumbar el escaneo */ }
     }
 
+    /// <summary>Un servicio es huérfano si su ejecutable falta con certeza. Los de Windows y svchost nunca lo son.</summary>
+    internal static bool IsOrphanServiceImage(string exe, string windowsDir) =>
+        !exe.Contains("svchost.exe", StringComparison.OrdinalIgnoreCase)
+        && !PathUtil.IsInsideOrEqual(exe, windowsDir)
+        && Missing(exe);
+
     private static bool Missing(string? exe) =>
-        exe is not null && Path.IsPathRooted(exe) && !File.Exists(exe);
+        exe is not null && PathUtil.IsDefinitelyMissing(exe);
 
     public static IEnumerable<Finding> Services()
     {
         var list = new List<Finding>();
         using var root = Registry.LocalMachine.OpenSubKey(ServicesKey);
         if (root is null) return list;
+        var windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
         foreach (var name in root.GetSubKeyNames())
         {
             try
@@ -67,7 +74,7 @@ public sealed class OrphanDetector
                 if (sk.GetValue("Type") is not int type || (type & 0x30) == 0) continue; // solo servicios Win32, no drivers
                 var image = sk.GetValue("ImagePath") as string;
                 var exe = PathUtil.ExtractExecutable(image);
-                if (exe is null || exe.Contains("svchost.exe", StringComparison.OrdinalIgnoreCase) || !Missing(exe)) continue;
+                if (exe is null || !IsOrphanServiceImage(exe, windowsDir)) continue;
                 var display = sk.GetValue("DisplayName") as string;
                 if (string.IsNullOrWhiteSpace(display) || display.StartsWith('@')) display = name;
                 list.Add(new Finding
@@ -196,8 +203,8 @@ public sealed class OrphanDetector
             if (name.Contains("Defender", StringComparison.OrdinalIgnoreCase)) continue;
             var exe1 = Expand(mo["pathToSignedProductExe"] as string);
             var exe2 = Expand(mo["pathToSignedReportingExe"] as string);
-            var anyExists = (exe1 is not null && File.Exists(exe1)) || (exe2 is not null && File.Exists(exe2));
-            if (anyExists || (exe1 is null && exe2 is null)) continue;
+            var exes = new[] { exe1, exe2 }.OfType<string>().ToList();
+            if (exes.Count == 0 || !exes.All(PathUtil.IsDefinitelyMissing)) continue;
             var guid = mo["instanceGuid"] as string;
             if (guid is null) continue;
             list.Add(new Finding

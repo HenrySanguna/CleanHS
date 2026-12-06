@@ -15,12 +15,15 @@ Delivery: one commit per task, `ask-on-risk`. Runner: `dotnet test tests/CleanHS
 
 | ID | Specs | Route | Status | Commit |
 |----|-------|-------|--------|--------|
-| T1 | S1 | inline + independent verifier (risk items 1, 2) | pending | |
-| T2 | S2 | inline | pending | |
+| T1 | S1 | inline + independent verifier (risk items 1, 2) | done. RED: 2 of 3 new tests failed on baseline logic (files behind the junction deleted); GREEN 61 tests; verifier verdict S1 met, no blockers | 961b5ed, 992ca79 |
+| T2 | S2 | inline | done. RED: 7 new tests failed; GREEN 81 tests | see Log L5 |
 | T3 | S3 | inline | pending | |
 | T4 | S4 | inline | pending | |
 
 ## Log
 
 - L1 (user, 2026-12-06): "me parece bien empezar por los puntos 1 y 2. pero primero genera un plan para arreglar los fallos altos y medios"
+- L3: T1 verifier advisories: (1) names ending in dot/space regressed -> fixed (enumerate with extended path, test added); (2) no fallback when FileDispositionInfoEx unsupported (FAT/exFAT/SMB) -> classic FileDispositionInfo fallback added, UNVERIFIED on such volumes (none available); (3) roots behind subst/mapped drive/user junction are skipped as Redirected -> by design of S1; (4) Texts.cs spacing -> fixed; (5) Missing ignored silently -> same as baseline.
+- L4: unverified by anyone: elevated host run, real delete through 8.3 name, subst/mapped drive, exFAT.
+- L5: T2 behavior change to note: an uninstall entry whose uninstaller path is relative (not rooted) is no longer reported broken (before: `!File.Exists`); unknown is treated as not broken.
 - L2: plan approved (plan file `~/.claude/plans/me-parece-bien-empezar-expressive-hamming-*.md`). Order: T1, T2, T3, T4.

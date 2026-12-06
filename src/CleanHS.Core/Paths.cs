@@ -50,6 +50,28 @@ public static class PathUtil
         return c.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>¿La ruta es absoluta, de una unidad local que ahora mismo está disponible?</summary>
+    public static bool HasPresentDrive(string path)
+    {
+        try
+        {
+            var root = Path.GetPathRoot(path);
+            return root is { Length: >= 3 } && root[1] == ':' && Directory.Exists(root);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Solo es verdad si se puede afirmar que el archivo no existe: su unidad está presente y el archivo no está.
+    /// Una unidad desconectada, cifrada, un recurso de red o una ruta relativa son "no se sabe", nunca "falta".
+    /// </summary>
+    public static bool IsDefinitelyMissing(string path)
+    {
+        if (!HasPresentDrive(path)) return false;
+        try { return !File.Exists(path); }
+        catch { return false; }
+    }
+
     public static bool IsStrictAncestor(string ancestor, string path) =>
         !AreSame(ancestor, path) && IsInsideOrEqual(path, ancestor);
 

@@ -98,11 +98,12 @@ public sealed class InstalledAppsInventory : IInstalledApps
     internal static bool IsBroken(string? installLocation, string? uninstallString)
     {
         if (installLocation is null || !Path.IsPathRooted(installLocation)) return false;
+        if (!PathUtil.HasPresentDrive(installLocation)) return false;
         if (Directory.Exists(installLocation) || File.Exists(installLocation)) return false;
         var exe = PathUtil.ExtractExecutable(uninstallString);
         if (exe is null) return true;
         if (Path.GetFileName(exe).Equals("msiexec.exe", StringComparison.OrdinalIgnoreCase)) return true;
-        return !File.Exists(exe);
+        return PathUtil.IsDefinitelyMissing(exe);
     }
 }
 
