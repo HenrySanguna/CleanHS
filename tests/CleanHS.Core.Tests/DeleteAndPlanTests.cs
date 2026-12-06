@@ -117,6 +117,57 @@ public class DeleteAndPlanTests
     }
 
     [Fact]
+    public void Emptying_keeps_an_old_folder_that_holds_recent_files_deep_inside()
+    {
+        using var t = new TempDir();
+        var dir = t.Dir("temp");
+        var recent = t.File("nuevo", "temp", "a", "b", "nuevo.tmp");
+        var cutoff = DateTime.UtcNow.AddHours(-24);
+        Directory.SetLastWriteTimeUtc(Path.Combine(dir, "a", "b"), DateTime.UtcNow.AddDays(-3));
+        Directory.SetLastWriteTimeUtc(Path.Combine(dir, "a"), DateTime.UtcNow.AddDays(-3));
+
+        var stats = SafeDelete.Run(dir, deleteRoot: false, simulate: false, olderThanUtc: cutoff);
+
+        Assert.True(File.Exists(recent));
+        Assert.Equal(1, stats.Skipped);
+        Assert.Equal(0, stats.Files);
+    }
+
+    [Fact]
+    public void Emptying_deletes_an_old_folder_whose_whole_content_is_old()
+    {
+        using var t = new TempDir();
+        var dir = t.Dir("temp");
+        var old = DateTime.UtcNow.AddDays(-3);
+        var file = t.File("viejo", "temp", "a", "b", "viejo.tmp");
+        File.SetLastWriteTimeUtc(file, old);
+        Directory.SetLastWriteTimeUtc(Path.Combine(dir, "a", "b"), old);
+        Directory.SetLastWriteTimeUtc(Path.Combine(dir, "a"), old);
+
+        var stats = SafeDelete.Run(dir, deleteRoot: false, simulate: false, olderThanUtc: DateTime.UtcNow.AddHours(-24));
+
+        Assert.False(Directory.Exists(Path.Combine(dir, "a")));
+        Assert.Equal(1, stats.Files);
+        Assert.Equal(0, stats.Skipped);
+    }
+
+    [Fact]
+    public void Emptying_keeps_an_old_folder_that_has_a_recently_created_subfolder()
+    {
+        using var t = new TempDir();
+        var dir = t.Dir("temp");
+        var file = t.File("viejo", "temp", "a", "viejo.tmp");
+        t.Dir("temp", "a", "fresh");
+        File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddDays(-3));
+        Directory.SetLastWriteTimeUtc(Path.Combine(dir, "a"), DateTime.UtcNow.AddDays(-3));
+
+        var stats = SafeDelete.Run(dir, deleteRoot: false, simulate: false, olderThanUtc: DateTime.UtcNow.AddHours(-24));
+
+        Assert.True(Directory.Exists(Path.Combine(dir, "a", "fresh")));
+        Assert.Equal(1, stats.Skipped);
+    }
+
+    [Fact]
     public void Sizer_detects_git_repositories_and_skips_links()
     {
         using var t = new TempDir();

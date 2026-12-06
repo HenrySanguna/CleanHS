@@ -188,9 +188,45 @@ public static class SafeDelete
                 ct.ThrowIfCancellationRequested();
                 var childPath = Path.Combine(expected, child.Name);
                 if (guard is not null && !guard(childPath)) { stats.Skipped++; continue; }
-                if (olderThanUtc is not null && child.LastWriteTimeUtc > olderThanUtc) { stats.Skipped++; continue; }
+                if (olderThanUtc is { } cutoff && !IsOlderThan(child, childPath, cutoff)) { stats.Skipped++; continue; }
                 DeleteEntry(childPath);
             }
+        }
+
+        /// <summary>Una carpeta solo es vieja si todo lo que contiene lo es; si no se puede leer entera, se considera reciente.</summary>
+        private bool IsOlderThan(FileSystemInfo child, string path, DateTime cutoff)
+        {
+            if (child is not DirectoryInfo || child.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                return child.LastWriteTimeUtc <= cutoff;
+            return NewestInTree(path) is { } newest && newest <= cutoff;
+        }
+
+        private DateTime? NewestInTree(string root)
+        {
+            var newest = DateTime.MinValue;
+            var pending = new Stack<string>();
+            pending.Push(root);
+            while (pending.Count > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                var path = pending.Pop();
+                try
+                {
+                    var dir = new DirectoryInfo(Native.ToExtended(path));
+                    if (dir.LastWriteTimeUtc > newest) newest = dir.LastWriteTimeUtc;
+                    foreach (var entry in dir.EnumerateFileSystemInfos("*", Options))
+                    {
+                        if (entry.LastWriteTimeUtc > newest) newest = entry.LastWriteTimeUtc;
+                        if (entry is DirectoryInfo && !entry.Attributes.HasFlag(FileAttributes.ReparsePoint))
+                            pending.Push(Path.Combine(path, entry.Name));
+                    }
+                }
+                catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+                {
+                    return null;
+                }
+            }
+            return newest;
         }
 
         private void DeleteEntry(string expected)
