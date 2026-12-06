@@ -300,6 +300,85 @@ public class DeleteAndPlanTests
         Assert.Contains(Texts.Redirected.Es, result.Message);
     }
 
+    private sealed class FakeServices(params string[] running) : IServiceControl
+    {
+        public List<string> Calls { get; } = [];
+        public bool IsRunning(string name) => running.Contains(name);
+        public void Stop(string name) => Calls.Add("stop " + name);
+        public void Start(string name) => Calls.Add("start " + name);
+    }
+
+    private static Finding EmptyWithServices(string path, params string[] services) => new()
+    {
+        Id = "svc-empty", Kind = FindingKind.Path, Title = new("x", "x"), Explain = new("x", "x"), Paths = [path],
+        Action = new RuleAction { Type = ActionType.EmptyFolder, StopServices = services },
+    };
+
+    [Fact]
+    public void Emptying_stops_and_restarts_only_the_services_that_were_running()
+    {
+        using var t = new TempDir();
+        var (scanner, _, _) = BuildSandbox(t);
+        var cache = t.Dir("Users", "test", "AppData", "Local", "Downloads2");
+        var file = t.File("x", "Users", "test", "AppData", "Local", "Downloads2", "a.bin");
+        var services = new FakeServices("bits");
+
+        var result = new Executor(scanner.Protection, t.Dir("backup"), Language.Es, services)
+            .Execute(EmptyWithServices(cache, "wuauserv", "bits"), simulate: false);
+
+        Assert.Equal(["stop bits", "start bits"], services.Calls);
+        Assert.False(File.Exists(file));
+        Assert.Equal(ResultStatus.Done, result.Status);
+    }
+
+    [Fact]
+    public void Emptying_touches_no_service_when_none_was_running_or_when_simulating()
+    {
+        using var t = new TempDir();
+        var (scanner, _, _) = BuildSandbox(t);
+        var cache = t.Dir("Users", "test", "AppData", "Local", "Downloads2");
+        t.File("x", "Users", "test", "AppData", "Local", "Downloads2", "a.bin");
+
+        var idle = new FakeServices();
+        new Executor(scanner.Protection, t.Dir("backup"), Language.Es, idle)
+            .Execute(EmptyWithServices(cache, "wuauserv", "bits"), simulate: false);
+        var busy = new FakeServices("wuauserv", "bits");
+        new Executor(scanner.Protection, t.Dir("backup"), Language.Es, busy)
+            .Execute(EmptyWithServices(cache, "wuauserv", "bits"), simulate: true);
+
+        Assert.Empty(idle.Calls);
+        Assert.Empty(busy.Calls);
+    }
+
+    [Fact]
+    public void Emptying_restarts_the_stopped_services_even_when_the_cleanup_fails()
+    {
+        using var t = new TempDir();
+        var (scanner, _, _) = BuildSandbox(t);
+        var cache = t.Dir("Users", "test", "AppData", "Local", "Downloads2");
+        var locked = t.File("x", "Users", "test", "AppData", "Local", "Downloads2", "locked.bin");
+        var services = new FakeServices("wuauserv", "bits");
+
+        using (new FileStream(locked, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var result = new Executor(scanner.Protection, t.Dir("backup"), Language.Es, services)
+                .Execute(EmptyWithServices(cache, "wuauserv", "bits"), simulate: false);
+            Assert.NotEqual(ResultStatus.Done, result.Status);
+        }
+
+        Assert.Equal(["stop wuauserv", "stop bits", "start bits", "start wuauserv"], services.Calls);
+    }
+
+    [Fact]
+    public void Windows_service_control_reads_the_real_state_and_rejects_unsafe_names()
+    {
+        var control = new WindowsServiceControl();
+
+        Assert.True(control.IsRunning("RpcSs"));
+        Assert.False(control.IsRunning("CleanHS-no-such-service"));
+        Assert.False(control.IsRunning("RpcSs' OR Name LIKE '%"));
+    }
+
     [Fact]
     public void Executor_refuses_protected_paths_even_if_asked_directly()
     {

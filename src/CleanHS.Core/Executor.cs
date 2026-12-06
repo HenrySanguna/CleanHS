@@ -4,6 +4,46 @@ using Microsoft.Win32;
 
 namespace CleanHS.Core;
 
+public interface IServiceControl
+{
+    bool IsRunning(string name);
+    void Stop(string name);
+    void Start(string name);
+}
+
+public sealed partial class WindowsServiceControl : IServiceControl
+{
+    [GeneratedRegex(@"^[\w.-]+$")]
+    private static partial Regex SafeName();
+
+    /// <summary>Si no se puede saber, se responde que no está en marcha: nunca se arranca lo que no se sabe que estaba corriendo.</summary>
+    public bool IsRunning(string name)
+    {
+        if (!SafeName().IsMatch(name)) return false;
+        try
+        {
+            using var searcher = new ManagementObjectSearcher($"SELECT State FROM Win32_Service WHERE Name='{name}'");
+            foreach (var o in searcher.Get())
+            {
+                using var mo = (ManagementObject)o;
+                return string.Equals(mo["State"] as string, "Running", StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    public void Stop(string name)
+    {
+        if (SafeName().IsMatch(name)) ProcessRunner.Run("net.exe", ["stop", name, "/y"], TimeSpan.FromMinutes(2));
+    }
+
+    public void Start(string name)
+    {
+        if (SafeName().IsMatch(name)) ProcessRunner.Run("net.exe", ["start", name], TimeSpan.FromMinutes(2));
+    }
+}
+
 /// <summary>Ejecuta un hallazgo ya validado. Antes de tocar el sistema guarda una copia de lo que borra.</summary>
 public sealed class Executor
 {
@@ -12,12 +52,14 @@ public sealed class Executor
     private readonly ProtectedPaths _protection;
     private readonly string _backupDir;
     private readonly Language _lang;
+    private readonly IServiceControl _services;
 
-    public Executor(ProtectedPaths protection, string backupDir, Language lang)
+    public Executor(ProtectedPaths protection, string backupDir, Language lang, IServiceControl? services = null)
     {
         _protection = protection;
         _backupDir = backupDir;
         _lang = lang;
+        _services = services ?? new WindowsServiceControl();
     }
 
     public ExecutionResult Execute(Finding f, bool simulate, CancellationToken ct = default)
@@ -89,11 +131,12 @@ public sealed class Executor
     {
         var services = f.Action.StopServices ?? [];
         if (simulate || services.Length == 0) return action();
-        foreach (var s in services) ProcessRunner.Run("net.exe", ["stop", s, "/y"], TimeSpan.FromMinutes(2));
+        var running = services.Where(_services.IsRunning).ToList();
+        foreach (var s in running) _services.Stop(s);
         try { return action(); }
         finally
         {
-            foreach (var s in services.Reverse()) ProcessRunner.Run("net.exe", ["start", s], TimeSpan.FromMinutes(2));
+            foreach (var s in Enumerable.Reverse(running)) _services.Start(s);
         }
     }
 
